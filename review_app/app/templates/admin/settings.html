@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}Settings · Business Reviews{% endblock %}
+
+{% block content %}
+  <div class="row g-4">
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <h1 class="h4 fw-bold mb-2">Configure Business</h1>
+          <p class="text-secondary small mb-4">Set up a new location to start collecting AI-generated reviews.</p>
+
+          <form method="post" action="{{ url_for('admin.create_business') }}" class="vstack gap-3" novalidate>
+            {{ form.csrf_token }}
+            <div>
+              <label class="form-label fw-medium small" for="name">Business Name</label>
+              {{ form.name(class_="form-control form-control-lg", placeholder="e.g., Bright Dental Clinic", autocomplete="organization") }}
+              {% if form.name.errors %}
+                <div class="text-danger small mt-1">{{ form.name.errors[0] }}</div>
+              {% endif %}
+            </div>
+            <div>
+              <label class="form-label fw-medium small" for="business_type">Business Type</label>
+              {{ form.business_type(class_="form-control form-control-lg", placeholder="e.g., Hospital, Restaurant") }}
+              {% if form.business_type.errors %}
+                <div class="text-danger small mt-1">{{ form.business_type.errors[0] }}</div>
+              {% endif %}
+            </div>
+            <div>
+              <label class="form-label fw-medium small" for="google_url">Google Profile URL</label>
+              {{ form.google_url(class_="form-control form-control-lg", placeholder="https://maps.google.com/...", inputmode="url", autocomplete="url") }}
+              <div class="form-text small">Referential link to the business profile.</div>
+              {% if form.google_url.errors %}
+                <div class="text-danger small mt-1">{{ form.google_url.errors[0] }}</div>
+              {% endif %}
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label fw-medium small" for="min_words">Min Words</label>
+                {{ form.min_words(class_="form-control form-control-lg", placeholder="30") }}
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-medium small" for="max_words">Max Words</label>
+                {{ form.max_words(class_="form-control form-control-lg", placeholder="40") }}
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg w-100 mt-2" type="submit">Add Business</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h2 class="h5 mb-0">Businesses</h2>
+        <span class="badge text-bg-light">{{ businesses|length }}</span>
+      </div>
+
+      {% if not businesses %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="text-secondary">No businesses yet. Create your first one.</div>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="vstack gap-4">
+        {% for b in businesses %}
+          <div class="card border-0 shadow-sm overflow-hidden" data-business-id="{{ b.id }}">
+            <div class="card-header bg-white border-0 p-4">
+              <div class="d-flex gap-4 align-items-center">
+                <div class="flex-grow-1">
+                  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                    <h3 class="h5 fw-bold mb-0 text-dark" data-business-name>{{ b.name }}</h3>
+                    {% if b.business_type %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle" data-business-type-badge>{{ b.business_type }}</span>
+                    {% else %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-none" data-business-type-badge></span>
+                    {% endif %}
+                  </div>
+                  <div class="d-flex flex-wrap gap-3 small text-secondary">
+                    <span class="d-flex align-items-center">
+                      <code class="text-primary-emphasis bg-light px-2 py-1 rounded">/{{ b.slug }}</code>
+                    </span>
+                    <a class="link-primary text-decoration-none fw-medium" href="{{ url_for('public.review_page', slug=b.slug, _external=true) }}" target="_blank" rel="noopener">Preview Page</a>
+                    {% if b.google_url %}
+                      <a class="link-secondary text-decoration-none" href="{{ b.google_url }}" target="_blank" rel="noopener">Google Profile</a>
+                    {% endif %}
+                    <span class="d-none" data-business-min-words>{{ b.min_words }}</span>
+                    <span class="d-none" data-business-max-words>{{ b.max_words }}</span>
+                  </div>
+                </div>
+                <div class="ms-auto">
+                  <button class="btn btn-light rounded-circle p-2 collapse-icon-btn" 
+                          type="button"
+                          data-bs-toggle="collapse" 
+                          data-bs-target="#collapseBiz{{ b.id }}" 
+                          aria-expanded="false" 
+                          aria-controls="collapseBiz{{ b.id }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                      <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="collapseBiz{{ b.id }}" class="collapse">
+              <div class="card-body p-4 pt-0">
+                <div class="vstack gap-4 border-top pt-4">
+                  <!-- Public Tags Section -->
+                  <div class="p-3 bg-light rounded-4 border">
+                    <h4 class="h6 fw-bold mb-3 d-flex align-items-center">
+                      Public Review Tags
+                      <span class="ms-2 badge bg-white text-secondary border fw-normal">{{ b.categories|rejectattr('is_internal')|list|length }}</span>
+                    </h4>
+                    <p class="text-secondary small mb-3">These tags appear on the review page for customers to select.</p>
+                    
+                    <div class="input-group mb-3">
+                      <input class="form-control form-control-lg border-0 shadow-none bg-white" type="text" placeholder="Add public category (e.g. Service)" data-new-category />
+                      <button class="btn btn-primary px-4" type="button" data-action="add-category" data-is-internal="false">Add</button>
+                    </div>
+
+                    <div class="vstack gap-3 mt-4">
+                      {% for c in b.categories if not c.is_internal %}
+                        <div class="p-3 bg-white rounded-3 shadow-sm border" data-category-id="{{ c.id }}">
+                          <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <div class="fw-bold text-dark">{{ c.name }}</div>
+                            <div class="btn-group">
+                              <button class="btn btn-sm btn-link link-secondary text-decoration-none" type="button" data-action="rename-category">Edit</button>
+                              <button class="btn btn-sm btn-link link-danger text-decoration-none" type="button" data-action="delete-category">Remove</button>
+                            </div>
+                          </div>
+
+                          <div class="input-group input-group-sm mb-3">
+                            <input class="form-control bg-light border-0" type="text" placeholder="Add tag (e.g. Fast)" data-new-tag />
+                            <button class="btn btn-outline-primary border-0 bg-light" type="button" data-action="add-tag">Add</button>
+                          </div>
+
+                          <div class="d-flex flex-wrap gap-2" data-tags-wrap>
+                            {% for t in c.tags %}
+                              <span class="chip" data-tag-id="{{ t.id }}">
+                                <span class="chip-label">{{ t.name }}</span>
+                                <button class="chip-btn" type="button" data-action="rename-tag">✎</button>
+                                <button class="chip-btn chip-danger" type="button" data-action="delete-tag">×</button>
+                              </span>
+                            {% endfor %}
+                            {% if not c.tags %}
+                              <span class="text-muted small py-1">No tags yet.</span>
+                            {% endif %}
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  </div>
+
+                  <!-- Internal Keywords Section -->
+                  <div class="p-3 bg-light rounded-4 border border-primary-subtle" style="background-color: #f5f3ff !important;">
+                    <h4 class="h6 fw-bold mb-3 d-flex align-items-center text-primary">
+                      Internal AI Keywords
+                      <span class="ms-2 badge bg-white text-primary border border-primary-subtle fw-normal">{{ b.categories|selectattr('is_internal')|list|length }}</span>
+                    </h4>
+                    <p class="text-secondary small mb-3">Categorized keywords used by AI to generate reviews (hidden from customers).</p>
+                    
+                    <div class="input-group mb-3">
+                      <input class="form-control form-control-lg border-0 shadow-none bg-white" type="text" placeholder="Add keyword category (e.g. Atmosphere)" data-new-category />
+                      <button class="btn btn-primary px-4" type="button" data-action="add-category" data-is-internal="true">Add</button>
+                    </div>
+
+                    <div class="vstack gap-3 mt-4">
+                      {% for c in b.categories if c.is_internal %}
+                        <div class="p-3 bg-white rounded-3 shadow-sm border border-primary-subtle" data-category-id="{{ c.id }}">
+                          <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <div class="fw-bold text-dark">{{ c.name }}</div>
+                            <div class="btn-group">
+                              <button class="btn btn-sm btn-link link-secondary text-decoration-none" type="button" data-action="rename-category">Edit</button>
+                              <button class="btn btn-sm btn-link link-danger text-decoration-none" type="button" data-action="delete-category">Remove</button>
+                            </div>
+                          </div>
+
+                          <div class="input-group input-group-sm mb-3">
+                            <input class="form-control bg-light border-0" type="text" placeholder="Add keyword (e.g. Cozy)" data-new-tag />
+                            <button class="btn btn-outline-primary border-0 bg-light" type="button" data-action="add-tag">Add</button>
+                          </div>
+
+                          <div class="d-flex flex-wrap gap-2" data-tags-wrap>
+                            {% for t in c.tags %}
+                              <span class="chip" data-tag-id="{{ t.id }}">
+                                <span class="chip-label">{{ t.name }}</span>
+                                <button class="chip-btn" type="button" data-action="rename-tag">✎</button>
+                                <button class="chip-btn chip-danger" type="button" data-action="delete-tag">×</button>
+                              </span>
+                            {% endfor %}
+                            {% if not c.tags %}
+                              <span class="text-muted small py-1">No keywords yet.</span>
+                            {% endif %}
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  </div>
+
+                  <div class="text-center bg-light p-4 rounded-4 border">
+                    {% if b.qr_filename %}
+                      <div class="mb-3">
+                        <img src="{{ url_for('static', filename='qrcodes/' ~ b.qr_filename) }}" alt="QR" class="qr-img border-0 shadow-none mb-2" />
+                        <div class="small fw-bold text-primary mb-3">QR CODE</div>
+                      </div>
+                      <div class="vstack gap-2 download-container">
+                        <a href="{{ url_for('static', filename='qrcodes/' ~ b.qr_filename) }}" 
+                           download="{{ b.slug }}-qr.png" 
+                           style="padding: 0.6rem 1.5rem;"
+                           class="btn btn-sm btn-outline-primary rounded-pill">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download me-2" viewBox="0 0 16 16">
+                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                          </svg>
+                          Download QR
+                        </a>
+                        <button type="button" 
+                                data-action="download-poster" 
+                                data-qr-url="{{ url_for('static', filename='qrcodes/' ~ b.qr_filename) }}"
+                                data-biz-name="{{ b.name }}"
+                                class="btn btn-sm btn-primary rounded-pill px-4">
+                          Download Poster
+                        </button>
+                      </div>
+                    {% else %}
+                      <div class="qr-img d-flex align-items-center justify-content-center text-muted small mb-2 mx-auto">NO QR</div>
+                      <div class="small text-secondary">Save business to generate QR</div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="mt-4 border-top pt-3">
+                  <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 me-2" type="button" data-action="edit-business">Edit Business</button>
+                  <button class="btn btn-sm btn-outline-danger rounded-pill px-3" type="button" data-action="delete-business">Delete Business</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block head %}
+  <style>
+    .modal-content { border-radius: 1.5rem; border: none; box-shadow: var(--shadow-lg); }
+    .modal-header { border-bottom: 1px solid #f1f5f9; padding: 1.5rem; }
+    .modal-body { padding: 1.5rem; }
+    .modal-footer { border-top: 1px solid #f1f5f9; padding: 1.25rem; }
+  </style>
+{% endblock %}
+
+{% block scripts %}
+  <div class="modal fade" id="editBusinessModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Business</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editBusinessForm" class="vstack gap-3">
+            <input type="hidden" id="editBizId" />
+            <div>
+              <label class="form-label fw-medium small">Business Name</label>
+              <input type="text" id="editBizName" class="form-control form-control-lg" />
+            </div>
+            <div>
+              <label class="form-label fw-medium small">Business Type</label>
+              <input type="text" id="editBizType" class="form-control form-control-lg" />
+            </div>
+            <div>
+              <label class="form-label fw-medium small">Google Profile URL</label>
+              <input type="url" id="editBizGoogle" class="form-control form-control-lg" />
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label fw-medium small">Min Words</label>
+                <input type="number" id="editBizMinWords" class="form-control form-control-lg" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-medium small">Max Words</label>
+                <input type="number" id="editBizMaxWords" class="form-control form-control-lg" />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary rounded-pill px-4" id="saveBusinessBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="posterTemplate" class="poster-container">
+    <div class="poster-corner top-left"></div>
+    <div class="poster-corner top-right"></div>
+    <div class="poster-corner bottom-right"></div>
+    <div class="poster-corner bottom-left"></div>
+    
+    <div class="qr-container">
+      <img src="/static/img/google.png" class="poster-logo" crossorigin="anonymous" />
+      
+      <div class="poster-qr-wrap">
+        <img id="posterQrImg" src="" class="poster-qr" crossorigin="anonymous" />
+      </div>
+      
+      <div class="poster-scan-me">SCAN ME</div>
+      <div class="poster-text">
+        Please take a moment to give<br/>us a Google review!
+      </div>
+    </div>
+    
+  </div>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
