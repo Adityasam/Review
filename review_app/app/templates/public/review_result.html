@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Generated Review · {{ business.name }}{% endblock %}
+
+{% block content %}
+  <div class="mobile-shell">
+    <div class="text-center mb-4">
+      <div class="text-primary fw-bold small mb-1">YOUR REVIEW FOR</div>
+      <h1 class="h3 fw-bold mb-0 text-dark">{{ business.name }}</h1>
+    </div>
+
+    <div class="card border-0 shadow-lg overflow-hidden">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="badge bg-primary text-white px-3 py-2 rounded-pill shadow-sm">Verified Experience</div>
+          <div class="text-secondary small fw-medium">
+            {% if language == "en" %}English{% elif language == "hi" %}Hindi{% else %}Hinglish{% endif %}
+          </div>
+        </div>
+
+        <div class="review-box mb-4" id="reviewText" aria-live="polite">{{ review_text }}</div>
+
+        <div class="vstack gap-3">
+          <button class="btn btn-primary btn-lg shadow-sm" type="button" id="copyBtn">
+            Copy to Clipboard
+          </button>
+          
+          {% if business.google_url %}
+            <a class="btn btn-outline-primary btn-lg border-2" href="{{ business.google_url }}" target="_blank" rel="noopener">
+              Post on Google Maps
+            </a>
+          {% endif %}
+          
+          <a class="btn btn-link link-secondary text-decoration-none small mt-2" href="{{ url_for('public.review_page', slug=business.slug) }}">
+            Write another review
+          </a>
+        </div>
+
+        <div class="mt-5 pt-4 border-top">
+          <div class="text-secondary small fw-bold mb-3 text-uppercase">Highlights included</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for t in tags %}
+              <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">{{ t }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="text-center mt-4 text-secondary small">
+      Copy your review and paste it on Google to help others!
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const btn = document.getElementById('copyBtn');
+    const textEl = document.getElementById('reviewText');
+    btn?.addEventListener('click', async () => {
+      const text = (textEl?.innerText || '').trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1200);
+      } catch (e) {
+        btn.textContent = 'Select & copy';
+        setTimeout(() => (btn.textContent = 'Copy'), 1400);
+      }
+    });
+  </script>
+{% endblock %}
